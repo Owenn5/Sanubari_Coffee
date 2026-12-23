@@ -1,21 +1,24 @@
 # Dependencies
 node_modules/
+backend/node_modules/
+mobile/node_modules/
 
-# Environment secrets
+# Environment variables (keep secrets local)
 .env
 backend/.env
 mobile/.env
 
-# Expo & build outputs
+# Expo & Build outputs
 .expo/
+mobile/.expo/
 dist/
+backend/dist/
 web-build/
-*.log
 
-# OS & editor files
-.DS_Store
-Thumbs.db
-
-# Local runtime data
+# Runtime local uploads
 backend/uploads/chat_messages.json
 backend/uploads/delivery_meta.json
+
+# OS & Editor
+.DS_Store
+*.log
