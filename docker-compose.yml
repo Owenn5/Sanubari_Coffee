@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sanubari_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sanubari
+      POSTGRES_PASSWORD: sanubari_password
+      POSTGRES_DB: sanubari_coffee
+    ports:
+      - "5432:5432"
+    volumes:
+      - sanubari_pgdata:/var/lib/postgresql/data
+      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sanubari -d sanubari_coffee"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  sanubari_pgdata:

@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Environment secrets
+.env
+backend/.env
+mobile/.env
+
+# Expo & build outputs
+.expo/
+dist/
+web-build/
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+
+# Local runtime data
+backend/uploads/chat_messages.json
+backend/uploads/delivery_meta.json

@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Sanubari Coffee",
+    "slug": "sanubari-coffee",
+    "scheme": "sanubari-coffee",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/logo-splash.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/images/logo-splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F5F9FC"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "id.sanubaricoffee.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/logo-splash.png",
+        "backgroundColor": "#F5F9FC"
+      },
+      "package": "id.sanubaricoffee.app"
+    },
+    "plugins": ["expo-router"]
+  }
+}

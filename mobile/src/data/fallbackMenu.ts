@@ -1,0 +1,40 @@
+import { MenuItem } from "@/types";
+
+export const FALLBACK_MENU: MenuItem[] = [
+  {
+    id: "PR0001",
+    slug: "pr0001",
+    name: "Matcha Latte",
+    description: "Dibuat segar menggunakan Matcha Powder, Diamond Fresh Whole Milk.",
+    price: 35000,
+    category: "NON_COFFE",
+    imageKey: "menu-iced-matcha",
+    stock: 20,
+    isRecommended: true,
+    isSpecial: false,
+  },
+  {
+    id: "PR0002",
+    slug: "pr0002",
+    name: "Americano",
+    description: "Espresso shot pilihan yang menghadirkan karakter, aroma, dan rasa ideal.",
+    price: 28000,
+    category: "COFFE",
+    imageKey: "menu-americano-ice",
+    stock: 20,
+    isRecommended: true,
+    isSpecial: true,
+  },
+  {
+    id: "PR0003",
+    slug: "pr0003",
+    name: "Cappucino",
+    description: "Dibuat segar menggunakan Arabica Espresso Beans, Diamond Fresh Whole Milk.",
+    price: 30000,
+    category: "COFFE",
+    imageKey: "menu-coffee-classic",
+    stock: 20,
+    isRecommended: true,
+    isSpecial: false,
+  },
+];
