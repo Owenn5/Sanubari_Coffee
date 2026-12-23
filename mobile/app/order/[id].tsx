@@ -4,18 +4,26 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AppHeader } from "@/components/AppHeader";
 import { useOrders } from "@/context/OrderContext";
-import { getImageAsset, Images } from "@/theme/assets";
+import { getMenuImageSource, Images } from "@/theme/assets";
 import { Colors, formatRupiah, Radii, Shadows } from "@/theme/tokens";
 import { OrderStatus, PAYMENT_METHOD_META } from "@/types";
 
 const STEP_GREEN = "#00B14F";
 const STEP_TRACK_DONE = "#7BD8A4";
 
-const STEPS: { key: OrderStatus; num: string; label: string }[] = [
-  { key: "IN_PROCESS", num: "1", label: "In Process" },
-  { key: "READY_TO_PICKUP", num: "2", label: "Ready to pick up" },
-  { key: "FINISH", num: "3", label: "Finish" },
-];
+function getSteps(isDelivery: boolean): { key: OrderStatus; num: string; label: string }[] {
+  return isDelivery
+    ? [
+        { key: "IN_PROCESS", num: "1", label: "In Process" },
+        { key: "READY_TO_PICKUP", num: "2", label: "On Delivery" },
+        { key: "FINISH", num: "3", label: "Delivered" },
+      ]
+    : [
+        { key: "IN_PROCESS", num: "1", label: "In Process" },
+        { key: "READY_TO_PICKUP", num: "2", label: "Ready to pick up" },
+        { key: "FINISH", num: "3", label: "Finish" },
+      ];
+}
 
 export default function OrderDetailScreen() {
   const router = useRouter();
@@ -34,12 +42,15 @@ export default function OrderDetailScreen() {
     );
   }
 
+  const isDelivery = order.fulfillmentMode === "DELIVERY" || Boolean(order.delivery);
+  const steps = getSteps(isDelivery);
   const currentIdx = Math.max(
     0,
-    STEPS.findIndex((s) => s.key === order.status)
+    steps.findIndex((s) => s.key === order.status)
   );
   const payMeta = PAYMENT_METHOD_META[order.paymentMethod];
   const totalQty = order.items.reduce((s, i) => s + i.quantity, 0);
+  const deliveryFee = order.deliveryFee ?? order.delivery?.fee ?? 0;
 
   const handleNextStep = async () => {
     if (order.status === "IN_PROCESS") {
@@ -54,10 +65,24 @@ export default function OrderDetailScreen() {
       <AppHeader title="Detail Pesanan" onBack={() => router.replace("/(tabs)")} />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* Fulfillment Mode Badge (Delivery vs Pick Up) */}
+        <View style={styles.modeBannerWrap}>
+          <View style={[styles.modePill, isDelivery && styles.modePillDelivery]}>
+            <Ionicons
+              name={isDelivery ? "bicycle-outline" : "cafe-outline"}
+              size={14}
+              color={Colors.primaryDeep}
+            />
+            <Text style={styles.modePillText}>
+              {isDelivery ? "Delivery Order" : "Pick Up at Store"}
+            </Text>
+          </View>
+        </View>
+
         {/* Green Numbered 3-Step Progress Bar (matches Figma 1 - 2 - 3) */}
         <View style={styles.stepperContainer}>
           <View style={styles.stepperCirclesRow}>
-            {STEPS.map((step, idx) => {
+            {steps.map((step, idx) => {
               const reached = idx <= currentIdx && order.status !== "CANCELLED";
               const lineReached = idx < currentIdx && order.status !== "CANCELLED";
               return (
@@ -77,7 +102,7 @@ export default function OrderDetailScreen() {
                       {step.num}
                     </Text>
                   </View>
-                  {idx < STEPS.length - 1 && (
+                  {idx < steps.length - 1 && (
                     <View
                       style={[
                         styles.stepConnector,
@@ -90,7 +115,7 @@ export default function OrderDetailScreen() {
             })}
           </View>
           <View style={styles.stepperLabelsRow}>
-            {STEPS.map((step, idx) => {
+            {steps.map((step, idx) => {
               const reached = idx <= currentIdx && order.status !== "CANCELLED";
               return (
                 <Text
@@ -104,7 +129,7 @@ export default function OrderDetailScreen() {
           </View>
         </View>
 
-        {/* State-Specific Hero Section (In Process / Ready to Pick Up / Finish) */}
+        {/* State-Specific Hero Section */}
         {order.status === "FINISH" ? (
           <View style={styles.finishCard}>
             <View style={styles.finishIllustWrap}>
@@ -122,7 +147,9 @@ export default function OrderDetailScreen() {
             </View>
 
             <View style={styles.finishPill}>
-              <Text style={styles.finishPillText}>Pesanan Anda Telah Selesai!</Text>
+              <Text style={styles.finishPillText}>
+                {isDelivery ? "Pesanan Anda Telah Diantar!" : "Pesanan Anda Telah Selesai!"}
+              </Text>
             </View>
 
             <View style={styles.thanksRow}>
@@ -135,18 +162,33 @@ export default function OrderDetailScreen() {
         ) : (
           <View style={styles.ticketSection}>
             {order.status === "READY_TO_PICKUP" ? (
-              <Text style={styles.readyHeadline}>Pesanan Anda siap diambil</Text>
+              <Text style={styles.readyHeadline}>
+                {isDelivery
+                  ? "Driver sedang menuju lokasi Anda"
+                  : "Pesanan Anda siap diambil di kasir"}
+              </Text>
             ) : (
               <View style={styles.etaBanner}>
                 <Text style={styles.etaBannerText}>
-                  pesanan siap dalam <Text style={styles.etaBannerBold}>5 menit</Text>
+                  {isDelivery ? (
+                    <>
+                      pesanan disiapkan • estimasi antar{" "}
+                      <Text style={styles.etaBannerBold}>
+                        {order.delivery?.eta || "20-30 menit"}
+                      </Text>
+                    </>
+                  ) : (
+                    <>
+                      pesanan siap diambil dalam <Text style={styles.etaBannerBold}>5 menit</Text>
+                    </>
+                  )}
                 </Text>
               </View>
             )}
 
             <Text style={styles.nomorOrderLabel}>Nomor Order:</Text>
 
-            {/* Ticket-Shaped Order Number Badge (#TR007 / #OR0004) */}
+            {/* Ticket-Shaped Order Number Badge */}
             <View style={styles.ticketWrap}>
               <View style={styles.ticketBox}>
                 <Text style={styles.ticketCode}>{order.orderCode}</Text>
@@ -159,7 +201,9 @@ export default function OrderDetailScreen() {
               <TouchableOpacity style={styles.advanceBtn} onPress={handleNextStep}>
                 <Text style={styles.advanceBtnText}>
                   {order.status === "IN_PROCESS"
-                    ? "Tandai Siap Diambil"
+                    ? isDelivery
+                      ? "Tandai Sedang Diantar"
+                      : "Tandai Siap Diambil"
                     : "Konfirmasi Pesanan Diterima"}
                 </Text>
               </TouchableOpacity>
@@ -170,7 +214,29 @@ export default function OrderDetailScreen() {
         {/* Section Divider */}
         <View style={styles.sectionBand} />
 
-        {/* Detail Pesanan Items Card (text left, photo right — matching Figma) */}
+        {/* Delivery Destination Card (only for Delivery orders) */}
+        {isDelivery && order.delivery && (
+          <View style={styles.card}>
+            <View style={styles.cardHeaderRow}>
+              <Text style={styles.cardTitle}>Alamat Pengiriman</Text>
+              <Text style={styles.totalCount}>
+                {order.delivery.distanceKm.toFixed(1)} km
+              </Text>
+            </View>
+            <View style={styles.deliveryInfoBox}>
+              <Ionicons name="location-outline" size={18} color={Colors.primaryDeep} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.deliveryLabel}>{order.delivery.label}</Text>
+                <Text style={styles.deliveryAddr}>{order.delivery.address}</Text>
+                {order.delivery.note ? (
+                  <Text style={styles.deliveryNote}>Catatan: {order.delivery.note}</Text>
+                ) : null}
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* Detail Pesanan Items Card */}
         <View style={styles.card}>
           <View style={styles.cardHeaderRow}>
             <Text style={styles.detailHeading}>Detail Pesanan</Text>
@@ -188,7 +254,11 @@ export default function OrderDetailScreen() {
                 </View>
               </View>
               <Image
-                source={getImageAsset(item.menuItem?.imageKey || "menu-americano-ice")}
+                source={getMenuImageSource({
+                  imageKey: item.menuItem?.imageKey,
+                  imageUrl: item.menuItem?.imageUrl,
+                  name: item.name,
+                })}
                 style={styles.itemImg}
               />
             </View>
@@ -201,6 +271,10 @@ export default function OrderDetailScreen() {
           <View style={styles.row}>
             <Text style={styles.rowLabel}>Pelanggan</Text>
             <Text style={styles.rowVal}>{order.user?.name || "Customer"}</Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.rowLabel}>Tipe Pesanan</Text>
+            <Text style={styles.rowVal}>{isDelivery ? "Delivery" : "Pick Up"}</Text>
           </View>
           <View style={styles.row}>
             <Text style={styles.rowLabel}>Metode Pembayaran</Text>
@@ -221,6 +295,12 @@ export default function OrderDetailScreen() {
             <Text style={styles.rowLabel}>Tax (10%)</Text>
             <Text style={styles.rowVal}>{formatRupiah(order.taxAmount)}</Text>
           </View>
+          {isDelivery && deliveryFee > 0 && (
+            <View style={styles.row}>
+              <Text style={styles.rowLabel}>Ongkos Kirim</Text>
+              <Text style={styles.rowVal}>{formatRupiah(deliveryFee)}</Text>
+            </View>
+          )}
           <View style={styles.divider} />
           <View style={styles.row}>
             <Text style={styles.totalLabel}>Total Pembayaran</Text>
@@ -237,6 +317,42 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   emptyText: { fontSize: 15, color: Colors.textSecondary },
   scroll: { paddingBottom: 40 },
+  modeBannerWrap: {
+    alignItems: "center",
+    paddingTop: 14,
+  },
+  modePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: Colors.cream,
+    borderWidth: 1,
+    borderColor: Colors.borderOlive,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: Radii.pill,
+  },
+  modePillDelivery: {
+    backgroundColor: Colors.cream,
+  },
+  modePillText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: Colors.primaryDeep,
+  },
+  deliveryInfoBox: {
+    flexDirection: "row",
+    gap: 9,
+    backgroundColor: Colors.cream,
+    borderRadius: Radii.sm,
+    borderWidth: 1,
+    borderColor: Colors.borderOlive,
+    padding: 12,
+    marginTop: 4,
+  },
+  deliveryLabel: { fontSize: 13, fontWeight: "700", color: Colors.primaryDeep },
+  deliveryAddr: { fontSize: 12.5, color: Colors.textPrimary, marginTop: 2, lineHeight: 17 },
+  deliveryNote: { fontSize: 12, fontStyle: "italic", color: Colors.textSecondary, marginTop: 4 },
 
   // Green Numbered 3-Step Stepper
   stepperContainer: {
@@ -340,7 +456,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   ticketBox: {
-    backgroundColor: "#DCF0F6",
+    backgroundColor: Colors.cream,
     borderWidth: 1.5,
     borderColor: Colors.primary,
     borderRadius: 12,
@@ -464,7 +580,7 @@ const styles = StyleSheet.create({
 
   sectionBand: {
     height: 8,
-    backgroundColor: "#EDF2F7",
+    backgroundColor: "#F3F1EC",
     marginBottom: 14,
   },
   card: {

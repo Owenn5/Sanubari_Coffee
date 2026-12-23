@@ -544,7 +544,11 @@ export default function AdminReportsScreen() {
                 return (
                   <View key={item.id} style={styles.menuRow}>
                     <Image
-                      source={getMenuImageSource(matched || FALLBACK_MENU[0])}
+                      source={getMenuImageSource({
+                        imageKey: matched?.imageKey,
+                        imageUrl: matched?.imageUrl,
+                        name: item.name,
+                      })}
                       style={styles.menuThumb}
                       resizeMode="cover"
                     />

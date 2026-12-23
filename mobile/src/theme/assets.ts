@@ -32,8 +32,25 @@ export function getImageAsset(key: string): ImageSourcePropType {
   return Images[key] ?? Images["menu-americano-ice"];
 }
 
+export function inferMenuImageKey(name: string): string {
+  const lower = name.toLowerCase();
+  if (lower.includes("bundle")) return "biscoff-latte";
+  if (lower.includes("matcha")) return "menu-iced-matcha";
+  if (lower.includes("choco")) return "menu-iced-chocolate";
+  if (lower.includes("tea") || lower.includes("lychee")) return "menu-lychee-tea";
+  if (lower.includes("biscoff")) return "menu-biscoffe";
+  if (lower.includes("cappuc") || lower.includes("latte")) return "menu-coffee-classic";
+  if (lower.includes("espresso")) return "menu-americano";
+  if (lower.includes("americano")) return "menu-americano-ice";
+  if (lower.includes("onion")) return "menu-onion-ring";
+  if (lower.includes("tahu")) return "menu-tahu-cabe";
+  if (lower.includes("tempe")) return "menu-tempe";
+  return "menu-coffee-classic";
+}
+
 export function getMenuImageSource(item: {
-  imageKey: string;
+  imageKey?: string;
+  name?: string;
   imageUrl?: string | null;
 }): ImageSourcePropType {
   if (item.imageUrl) {
@@ -42,5 +59,11 @@ export function getMenuImageSource(item: {
       : `${API_BASE_URL}${item.imageUrl}`;
     return { uri };
   }
-  return getImageAsset(item.imageKey);
+  if (item.imageKey && Images[item.imageKey]) {
+    return Images[item.imageKey];
+  }
+  if (item.name) {
+    return getImageAsset(inferMenuImageKey(item.name));
+  }
+  return getImageAsset("menu-americano-ice");
 }

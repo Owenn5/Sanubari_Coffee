@@ -631,7 +631,11 @@ export default function AdminDashboardScreen() {
                 return (
                   <View key={item.id} style={styles.popRow}>
                     <Image
-                      source={getMenuImageSource(matched || FALLBACK_MENU[0])}
+                      source={getMenuImageSource({
+                        imageKey: matched?.imageKey,
+                        imageUrl: matched?.imageUrl,
+                        name: item.name,
+                      })}
                       style={styles.popThumb}
                       resizeMode="cover"
                     />
